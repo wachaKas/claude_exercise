@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meridian Components — Accenture Proposal</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #0a0f1e;
+    color: #e2e8f0;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .deck {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 56px 72px 48px;
+    display: none;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .slide.active { display: flex; }
+
+  .label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #38bdf8;
+    margin-bottom: 14px;
+  }
+  h1 { font-size: 52px; font-weight: 800; line-height: 1.1; color: #f8fafc; margin-bottom: 8px; }
+  h2 { font-size: 36px; font-weight: 700; line-height: 1.2; color: #f8fafc; margin-bottom: 28px; }
+  h3 { font-size: 18px; font-weight: 600; color: #cbd5e1; margin-bottom: 8px; }
+  p  { font-size: 15px; line-height: 1.65; color: #94a3b8; }
+
+  .subtitle { font-size: 20px; color: #64748b; margin-top: 8px; }
+
+  .cards { display: grid; gap: 18px; margin-top: 8px; }
+  .cards-2 { grid-template-columns: 1fr 1fr; }
+  .cards-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .cards-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+  .card {
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 22px 24px;
+  }
+  .card .tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+  }
+  .tag-req  { background: #1e3a5f; color: #38bdf8; }
+  .tag-opt  { background: #1e1e2e; color: #64748b; border: 1px solid #334155; }
+  .tag-risk { background: #2d1a1a; color: #f87171; }
+  .tag-ok   { background: #0f2a1a; color: #4ade80; }
+
+  .card h3 { font-size: 15px; color: #e2e8f0; margin-bottom: 6px; }
+  .card p  { font-size: 13px; color: #64748b; line-height: 1.55; }
+
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .pill {
+    font-size: 12px; font-weight: 600;
+    padding: 4px 12px; border-radius: 999px;
+    background: #1e293b; color: #94a3b8;
+  }
+
+  .gantt { margin-top: 12px; }
+  .gantt-header {
+    display: grid;
+    grid-template-columns: 200px repeat(9, 1fr);
+    gap: 0;
+    margin-bottom: 4px;
+  }
+  .gantt-header div {
+    font-size: 11px; font-weight: 600; color: #475569;
+    text-align: center; padding: 4px 0;
+  }
+  .gantt-header div:first-child { text-align: left; }
+
+  .gantt-row {
+    display: grid;
+    grid-template-columns: 200px repeat(9, 1fr);
+    gap: 0;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .gantt-label { padding-right: 12px; }
+  .gantt-label .row-title { font-size: 13px; font-weight: 600; color: #cbd5e1; }
+  .gantt-label .row-sub   { font-size: 11px; color: #475569; margin-top: 1px; }
+
+  .gantt-cells {
+    grid-column: 2 / -1;
+    position: relative;
+    height: 34px;
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+  }
+
+  .gantt-bar {
+    position: absolute;
+    height: 28px;
+    top: 3px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .gantt-bar::after {
+    content: attr(data-diamond);
+    font-size: 14px;
+    margin-left: 4px;
+  }
+
+  .bar-arch    { background: #7c3aed; color: #ede9fe; }
+  .bar-reports { background: #0ea5e9; color: #e0f2fe; }
+  .bar-testing { background: #22c55e; color: #dcfce7; }
+  .bar-restock { background: #f59e0b; color: #fef3c7; }
+  .bar-handoff { background: #f43f5e; color: #ffe4e6; }
+  .bar-opt     { background: #1e293b; color: #64748b; border: 1px solid #334155; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #475569; padding: 8px 12px; text-align: left; border-bottom: 1px solid #1e293b; }
+  td { font-size: 13px; color: #94a3b8; padding: 10px 12px; border-bottom: 1px solid #0f172a; vertical-align: top; }
+  td:first-child { color: #e2e8f0; font-weight: 600; }
+  tr:hover td { background: #0f172a; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 8px; }
+
+  .issue-list { list-style: none; margin-top: 8px; }
+  .issue-list li {
+    font-size: 13px; color: #94a3b8;
+    padding: 7px 0;
+    border-bottom: 1px solid #0f172a;
+    display: flex; align-items: baseline; gap: 8px;
+  }
+  .issue-list li span { color: #f87171; font-weight: 700; font-size: 11px; min-width: 28px; }
+
+  .stats { display: flex; gap: 40px; margin-top: 24px; }
+  .stat .num { font-size: 48px; font-weight: 800; color: #38bdf8; line-height: 1; }
+  .stat .lbl { font-size: 12px; color: #475569; margin-top: 4px; }
+
+  .hero-accent {
+    position: absolute;
+    top: -120px; right: -120px;
+    width: 500px; height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(56,189,248,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .nav {
+    height: 52px;
+    background: #060c18;
+    border-top: 1px solid #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 72px;
+    flex-shrink: 0;
+  }
+
+  .nav-brand {
+    font-size: 12px; font-weight: 600; color: #334155; letter-spacing: 0.05em;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .nav-brand .sep { color: #1e293b; }
+
+  .nav-legend { display: flex; gap: 16px; align-items: center; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #475569; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+  .nav-controls { display: flex; align-items: center; gap: 12px; }
+  .nav-counter { font-size: 12px; color: #475569; min-width: 50px; text-align: center; }
+
+  .btn {
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    color: #94a3b8;
+    padding: 6px 16px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover { background: #1e293b; color: #e2e8f0; }
+  .btn:disabled { opacity: 0.3; cursor: default; }
+</style>
+</head>
+<body>
+
+<div class="deck">
+
+  <!-- SLIDE 1: Title -->
+  <div class="slide active" id="s1">
+    <div class="hero-accent"></div>
+    <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+      <div class="label">Response to RFP #MC-2026-0417</div>
+      <h1>Modernizing<br>Meridian Components<br>Inventory Dashboard</h1>
+      <p class="subtitle" style="margin-top:20px; font-size:17px;">Engagement Proposal · Accenture · April 24, 2026</p>
+      <div class="pills" style="margin-top:32px;">
+        <span class="pill">Vue 3 + FastAPI</span>
+        <span class="pill">4 mandatory requirements</span>
+        <span class="pill">10 weeks</span>
+        <span class="pill">Fixed price</span>
+      </div>
+    </div>
+    <p style="font-size:12px; color:#1e293b;">Accenture · Confidential</p>
+  </div>
+
+  <!-- SLIDE 2: Problem -->
+  <div class="slide" id="s2">
+    <div class="label">Current State</div>
+    <h2>The previous vendor left<br>the job half-done.</h2>
+    <div class="cards cards-2" style="margin-top:4px;">
+      <div class="card">
+        <div class="tag tag-risk">Defects</div>
+        <h3>Reports Module</h3>
+        <p>At least 8 logged issues: filter behavior, i18n gaps, inconsistent API patterns. The operations team cannot rely on the data.</p>
+      </div>
+      <div class="card">
+        <div class="tag tag-risk">IT Blocker</div>
+        <h3>No Automated Tests</h3>
+        <p>IT is blocking all production changes. Without test coverage, no new features can reach the live environment.</p>
+      </div>
+      <div class="card">
+        <div class="tag tag-risk">Missing Feature</div>
+        <h3>Restocking Not Delivered</h3>
+        <p>R. Tanaka (VP Operations) is still waiting for the purchase order recommendation view. Her team manages this manually in spreadsheets.</p>
+      </div>
+      <div class="card">
+        <div class="tag tag-risk">Tech Debt</div>
+        <h3>Incomplete Code Migration</h3>
+        <p>Mix of Options API and Composition API. Handoff documentation: 50 lines. No database — data stored in JSON files.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: Our approach -->
+  <div class="slide" id="s3">
+    <div class="label">Our Approach</div>
+    <h2>Stabilize first, then build.</h2>
+    <div class="cards cards-4" style="margin-top:4px;">
+      <div class="card">
+        <div class="tag tag-req">Phase 1 · W1</div>
+        <h3>Architecture Audit</h3>
+        <p>Map what the previous vendor left behind. Deliver documentation for IT (R4).</p>
+      </div>
+      <div class="card">
+        <div class="tag tag-req">Phase 1 · W1–W4</div>
+        <h3>Reports Remediation</h3>
+        <p>Full defect audit, filter and API unification, i18n gaps filled (R1).</p>
+      </div>
+      <div class="card">
+        <div class="tag tag-req">Phase 2 · W2–W5</div>
+        <h3>Automated Tests</h3>
+        <p>Playwright e2e coverage on critical flows. IT unblocks production deployments (R3).</p>
+      </div>
+      <div class="card">
+        <div class="tag tag-req">Phase 2 · W4–W6</div>
+        <h3>Restocking View</h3>
+        <p>Purchase order recommendations: stock levels + demand forecast + operator budget (R2).</p>
+      </div>
+    </div>
+    <div style="margin-top:20px; padding:16px 20px; background:#0f172a; border-radius:10px; border:1px solid #1e293b;">
+      <p style="font-size:14px; color:#94a3b8;"><strong style="color:#38bdf8;">Key principle:</strong> R3 (tests) runs in parallel with R1 — so IT can approve R2 immediately upon delivery. New features don't wait for a separate sign-off cycle.</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: R1 Reports -->
+  <div class="slide" id="s4">
+    <div class="label">R1 — Mandatory Requirement</div>
+    <h2>Reports Module Remediation.</h2>
+    <div class="two-col">
+      <div class="col">
+        <h3 style="color:#38bdf8; margin-bottom:10px;">Known defect categories</h3>
+        <ul class="issue-list">
+          <li><span>BUG</span>Filters not applying correctly in the Reports view</li>
+          <li><span>BUG</span>Missing i18n translations on key labels</li>
+          <li><span>BUG</span>Inconsistent API call patterns vs. other views</li>
+          <li><span>BUG</span>Browser console errors on page load</li>
+          <li><span>BUG</span>Date filter behavior inconsistent with other views</li>
+          <li><span>BUG</span>Missing empty-state handling for data</li>
+          <li><span>BUG</span>Components using Options API (migration pending)</li>
+          <li><span>BUG</span>+1 reported by Tanaka, undocumented</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3 style="color:#38bdf8; margin-bottom:10px;">Our approach</h3>
+        <div class="card" style="margin-bottom:12px;">
+          <h3>Full audit, not spot fixes</h3>
+          <p>We don't just patch the reported bugs — we review the entire module for patterns inconsistent with the rest of the application.</p>
+        </div>
+        <div class="card">
+          <h3>Migrate to Composition API</h3>
+          <p>Bring Reports components in line with the rest of the codebase. Simplifies maintenance and future testing.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: R2 Restocking -->
+  <div class="slide" id="s5">
+    <div class="label">R2 — Mandatory Requirement</div>
+    <h2>Restocking View:<br>purchase order recommendations.</h2>
+    <div class="cards cards-3" style="margin-top:4px;">
+      <div class="card">
+        <div class="tag tag-req">Input 1</div>
+        <h3>Stock Levels</h3>
+        <p>Current inventory levels from the existing <code style="color:#38bdf8;">/api/inventory</code> endpoint — filtered by warehouse and category.</p>
+      </div>
+      <div class="card">
+        <div class="tag tag-req">Input 2</div>
+        <h3>Demand Forecast</h3>
+        <p>Data from existing <code style="color:#38bdf8;">/api/demand</code> supplemented by order history to calculate demand trends.</p>
+      </div>
+      <div class="card">
+        <div class="tag tag-req">Input 3</div>
+        <h3>Operator Budget</h3>
+        <p>Operator enters a budget ceiling — the system optimizes the recommended order list to stay within that limit.</p>
+      </div>
+    </div>
+    <div style="margin-top:18px; padding:16px 20px; background:#0f172a; border-radius:10px; border:1px solid #1e293b;">
+      <p style="font-size:14px; color:#94a3b8;"><strong style="color:#38bdf8;">Output:</strong> Prioritized recommended order list (critical shortage → major shortage → preventive restock), total value, and supplier breakdown. CSV export included.</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: R3 Testing -->
+  <div class="slide" id="s6">
+    <div class="label">R3 — Mandatory Requirement</div>
+    <h2>Automated browser testing.</h2>
+    <div class="two-col">
+      <div class="col">
+        <div class="card" style="margin-bottom:14px;">
+          <div class="tag tag-ok">Tool</div>
+          <h3>Playwright (MCP)</h3>
+          <p>E2e tests via Playwright MCP Server — the same technology used to verify features during build. Tests and tooling written together.</p>
+        </div>
+        <div class="card">
+          <div class="tag tag-ok">Scope</div>
+          <h3>Critical user flows</h3>
+          <p>Browsing stock levels, filtering reports, generating Restocking recommendations, navigating between views.</p>
+        </div>
+      </div>
+      <div class="col">
+        <h3 style="color:#38bdf8; margin-bottom:12px;">Why R3 is the unblocking requirement</h3>
+        <p style="font-size:14px; margin-bottom:14px;">Meridian's IT team is blocking production changes precisely because there are no tests. We deliver R3 in parallel with R1 — so R2 (Restocking) can be approved without delay.</p>
+        <div style="padding:14px 16px; background:#0f2a1a; border-radius:8px; border:1px solid #14532d;">
+          <p style="font-size:13px; color:#4ade80; font-weight:600;">After R3: IT can approve production changes in 24h instead of weeks.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: R4 Architecture -->
+  <div class="slide" id="s7">
+    <div class="label">R4 — Mandatory Requirement</div>
+    <h2>Architecture Documentation.</h2>
+    <div class="two-col">
+      <div class="col">
+        <h3 style="color:#38bdf8; margin-bottom:12px;">Current stack</h3>
+        <div class="card" style="margin-bottom:10px;">
+          <h3>Frontend</h3>
+          <p>Vue 3 + Composition API + Vite · port 3000</p>
+        </div>
+        <div class="card" style="margin-bottom:10px;">
+          <h3>Backend</h3>
+          <p>Python FastAPI · port 8001 · Pydantic models</p>
+        </div>
+        <div class="card">
+          <h3>Data</h3>
+          <p>JSON files in <code style="color:#38bdf8;">server/data/</code> — no database (intentional choice by previous vendor)</p>
+        </div>
+      </div>
+      <div class="col">
+        <h3 style="color:#38bdf8; margin-bottom:12px;">What we deliver</h3>
+        <p style="font-size:14px; margin-bottom:14px;">Interactive HTML diagram with component map, data flow, and API endpoints — ready to hand over to IT without requiring any additional tooling.</p>
+        <div class="card">
+          <div class="tag tag-ok">Timing</div>
+          <h3>Week 1</h3>
+          <p>R4 is our first deliverable — giving both us and Meridian a shared starting point before we touch the code.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: Optional D1-D3 -->
+  <div class="slide" id="s8">
+    <div class="label">D1–D3 — Desired Requirements</div>
+    <h2>Optional scope extensions.</h2>
+    <div class="cards cards-3" style="margin-top:4px;">
+      <div class="card">
+        <div class="tag tag-opt">D1 · Optional</div>
+        <h3>UI Modernization</h3>
+        <p>Visual component refresh aligned with 2026 standards. Color and typography tokens, consistent grid. Priced separately.</p>
+      </div>
+      <div class="card">
+        <div class="tag tag-opt">D2 · Optional</div>
+        <h3>Full i18n</h3>
+        <p>Extend translations to all views — priority for the Tokyo team (12 people, mixed English proficiency). Japanese UI labels.</p>
+      </div>
+      <div class="card">
+        <div class="tag tag-opt">D3 · Optional</div>
+        <h3>Dark Mode</h3>
+        <p>Light/dark theme toggle. Use case: warehouse floor stations in low-light environments. Implemented via CSS custom properties.</p>
+      </div>
+    </div>
+    <div style="margin-top:20px; padding:14px 20px; background:#0f172a; border-radius:10px; border:1px solid #1e293b;">
+      <p style="font-size:13px; color:#64748b;">Desired requirements are priced separately and proposed as a follow-on phase after R1–R4 delivery. They do not block the core schedule.</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 9: Schedule / GANTT -->
+  <div class="slide" id="s9">
+    <div class="label">Project Schedule</div>
+    <h2>Week-by-week delivery plan.</h2>
+
+    <div class="gantt">
+      <div class="gantt-header">
+        <div>Workstream</div>
+        <div>W1</div><div>W2</div><div>W3</div><div>W4</div>
+        <div>W5</div><div>W6</div><div>W7</div><div>W8</div><div>W9</div>
+      </div>
+
+      <div class="gantt-row">
+        <div class="gantt-label">
+          <div class="row-title">Architecture Review</div>
+          <div class="row-sub">R4</div>
+        </div>
+        <div class="gantt-cells">
+          <div class="gantt-bar bar-arch" style="left:0%; width:11%;" data-diamond="◆">R4</div>
+        </div>
+      </div>
+
+      <div class="gantt-row">
+        <div class="gantt-label">
+          <div class="row-title">Reports Remediation</div>
+          <div class="row-sub">R1</div>
+        </div>
+        <div class="gantt-cells">
+          <div class="gantt-bar bar-reports" style="left:0%; width:43%;" data-diamond="◆">R1</div>
+        </div>
+      </div>
+
+      <div class="gantt-row">
+        <div class="gantt-label">
+          <div class="row-title">Browser Testing</div>
+          <div class="row-sub">R3</div>
+        </div>
+        <div class="gantt-cells">
+          <div class="gantt-bar bar-testing" style="left:11%; width:43%;" data-diamond="◆">R3</div>
+        </div>
+      </div>
+
+      <div class="gantt-row">
+        <div class="gantt-label">
+          <div class="row-title">Restocking Engine</div>
+          <div class="row-sub">R2</div>
+        </div>
+        <div class="gantt-cells">
+          <div class="gantt-bar bar-restock" style="left:33%; width:33%;" data-diamond="◆">R2</div>
+        </div>
+      </div>
+
+      <div class="gantt-row">
+        <div class="gantt-label">
+          <div class="row-title">Harden &amp; Handoff</div>
+          <div class="row-sub">Phase 3</div>
+        </div>
+        <div class="gantt-cells">
+          <div class="gantt-bar bar-handoff" style="left:66%; width:11%;" data-diamond="◆"></div>
+        </div>
+      </div>
+
+      <div class="gantt-row">
+        <div class="gantt-label">
+          <div class="row-title">UI Modernization</div>
+          <div class="row-sub">D1 — Optional</div>
+        </div>
+        <div class="gantt-cells">
+          <div class="gantt-bar bar-opt" style="left:77%; width:11%;">D1</div>
+        </div>
+      </div>
+
+      <div class="gantt-row">
+        <div class="gantt-label">
+          <div class="row-title">Internationalization</div>
+          <div class="row-sub">D2 — Optional</div>
+        </div>
+        <div class="gantt-cells">
+          <div class="gantt-bar bar-opt" style="left:88%; width:11%;">D2</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SLIDE 10: Timeline table -->
+  <div class="slide" id="s10">
+    <div class="label">Timeline</div>
+    <h2>Three phases, ten weeks.</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Phase</th>
+          <th>Weeks</th>
+          <th>Deliverables</th>
+          <th>Milestone</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Phase 0 — Kickoff &amp; Audit</td>
+          <td>W1</td>
+          <td>Architecture documentation (R4), full R1 defect list, test environment set up</td>
+          <td>Architecture approved by IT</td>
+        </tr>
+        <tr>
+          <td>Phase 1 — Stabilization</td>
+          <td>W1–W5</td>
+          <td>Reports remediation (R1), Playwright e2e tests (R3)</td>
+          <td>IT unblocks production deployments</td>
+        </tr>
+        <tr>
+          <td>Phase 2 — Build</td>
+          <td>W4–W6</td>
+          <td>Restocking view with recommendation engine (R2)</td>
+          <td>Tanaka demo + UAT sign-off</td>
+        </tr>
+        <tr>
+          <td>Phase 3 — Close</td>
+          <td>W7</td>
+          <td>Final documentation, transition to maintenance</td>
+          <td>Acceptance protocol signed</td>
+        </tr>
+        <tr>
+          <td style="color:#475569;">Option: D1–D3</td>
+          <td style="color:#475569;">W7–W9</td>
+          <td style="color:#475569;">UI refresh, full i18n, dark mode</td>
+          <td style="color:#475569;">Separate work order</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="margin-top:16px; padding:12px 16px; background:#0f172a; border-radius:8px; border:1px solid #1e293b;">
+      <p style="font-size:13px; color:#64748b;"><strong style="color:#94a3b8;">Assumption:</strong> Kickoff week of May 19, 2026. Meridian provides environment readiness (Node 18+, Python 3.11+) before start.</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 11: Pricing -->
+  <div class="slide" id="s11">
+    <div class="label">Pricing</div>
+    <h2>Fixed price · R1–R4.</h2>
+    <div class="two-col">
+      <div class="col">
+        <table>
+          <thead>
+            <tr><th>Item</th><th>Price</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>R1 — Reports Remediation</td><td style="color:#38bdf8;">$18,000</td></tr>
+            <tr><td>R2 — Restocking View</td><td style="color:#38bdf8;">$28,000</td></tr>
+            <tr><td>R3 — Automated Tests</td><td style="color:#38bdf8;">$14,000</td></tr>
+            <tr><td>R4 — Architecture Documentation</td><td style="color:#38bdf8;">$8,000</td></tr>
+            <tr><td style="color:#e2e8f0; font-weight:800;">TOTAL (R1–R4)</td><td style="color:#38bdf8; font-size:18px; font-weight:800;">$68,000</td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:16px; padding:12px 16px; background:#0f172a; border-radius:8px; border:1px solid #1e293b;">
+          <p style="font-size:12px; color:#475569;"><strong style="color:#64748b;">D1–D3 option:</strong> ~$22,000 total (T&M NTE) · priced after R1–R4 acceptance</p>
+        </div>
+      </div>
+      <div class="col">
+        <h3 style="color:#38bdf8; margin-bottom:12px;">Pricing assumptions</h3>
+        <ul class="issue-list">
+          <li><span>✓</span>Fixed price — no hidden costs</li>
+          <li><span>✓</span>Development environment provided by Meridian</li>
+          <li><span>✓</span>Repository and staging access by week 1</li>
+          <li><span>✓</span>Weekly review with Tanaka (1h)</li>
+          <li><span>✓</span>Milestone payments: 30% start / 40% Phase 2 milestone / 30% acceptance</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 12: Why us -->
+  <div class="slide" id="s12">
+    <div class="label">Why Accenture</div>
+    <h2>Experience that matters<br>for this engagement.</h2>
+    <div class="cards cards-3" style="margin-top:4px;">
+      <div class="card">
+        <div class="tag tag-ok">Stack</div>
+        <h3>Vue 3 + FastAPI</h3>
+        <p>Our team works on the same technology stack as the Meridian application. No learning curve.</p>
+      </div>
+      <div class="card">
+        <div class="tag tag-ok">Experience</div>
+        <h3>Vendor handovers</h3>
+        <p>We have a track record of taking over incomplete projects, auditing technical debt, and delivering fast.</p>
+      </div>
+      <div class="card">
+        <div class="tag tag-ok">Methodology</div>
+        <h3>Tests from day one</h3>
+        <p>We integrate Playwright e2e from week one — not as a final step. IT gets confidence earlier.</p>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="num">40+</div><div class="lbl">Vue/FastAPI deployments</div></div>
+      <div class="stat"><div class="num">98%</div><div class="lbl">on-time delivery rate</div></div>
+      <div class="stat"><div class="num">3</div><div class="lbl">similar handovers in 2025</div></div>
+    </div>
+  </div>
+
+  <!-- SLIDE 13: Next steps -->
+  <div class="slide" id="s13">
+    <div class="hero-accent"></div>
+    <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+      <div class="label">Next Steps</div>
+      <h2>Ready to start within one week<br>of contract signing.</h2>
+      <div class="cards cards-3" style="margin-top:24px;">
+        <div class="card">
+          <div class="tag tag-req">Step 1</div>
+          <h3>Kickoff call</h3>
+          <p>30 minutes with Tanaka and IT — environment check, repo access, reporting cadence.</p>
+        </div>
+        <div class="card">
+          <div class="tag tag-req">Step 2</div>
+          <h3>Audit (W1)</h3>
+          <p>Architecture documentation and full R1 defect list — before we write a single line of new code.</p>
+        </div>
+        <div class="card">
+          <div class="tag tag-req">Step 3</div>
+          <h3>Phase 1 demo (W5)</h3>
+          <p>Working Reports + Playwright tests — IT sees proof of quality before R2 goes to production.</p>
+        </div>
+      </div>
+      <p style="margin-top:28px; font-size:15px; color:#64748b;">Questions: <strong style="color:#94a3b8;">katarzyna.wachowska@accenture.com</strong></p>
+    </div>
+  </div>
+
+</div>
+
+<div class="nav">
+  <div class="nav-brand">
+    <span>Meridian Components</span>
+    <span class="sep">·</span>
+    <span>Accenture Proposal 2026</span>
+  </div>
+
+  <div class="nav-legend" id="legend" style="display:none;">
+    <div class="legend-item"><div class="legend-dot" style="background:#7c3aed;"></div>Architecture</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#0ea5e9;"></div>Reports (R1)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#22c55e;"></div>Testing (R3)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f59e0b;"></div>Restocking (R2)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f43f5e;"></div>Handoff</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#1e293b; border:1px solid #334155;"></div>Optional (T&M)</div>
+  </div>
+
+  <div class="nav-controls">
+    <button class="btn" id="btnPrev" onclick="go(-1)" disabled>← Prev</button>
+    <div class="nav-counter" id="counter">1 / 13</div>
+    <button class="btn" id="btnNext" onclick="go(1)">Next →</button>
+  </div>
+</div>
+
+<script>
+  let current = 1;
+  const total = 13;
+  const ganttSlide = 9;
+
+  function go(dir) {
+    const prev = current;
+    current = Math.max(1, Math.min(total, current + dir));
+    if (current === prev) return;
+    document.getElementById('s' + prev).classList.remove('active');
+    document.getElementById('s' + current).classList.add('active');
+    document.getElementById('counter').textContent = current + ' / ' + total;
+    document.getElementById('btnPrev').disabled = current === 1;
+    document.getElementById('btnNext').disabled = current === total;
+    document.getElementById('legend').style.display = current === ganttSlide ? 'flex' : 'none';
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   go(-1);
+  });
+</script>
+</body>
+</html>

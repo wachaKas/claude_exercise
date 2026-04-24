@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meridian Components — Architektura Systemu</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f1117;
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding: 2rem;
+  }
+  h1 {
+    text-align: center;
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: #f8fafc;
+    margin-bottom: 0.4rem;
+    letter-spacing: 0.03em;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 0.85rem;
+    color: #64748b;
+    margin-bottom: 2.5rem;
+  }
+
+  .arch-wrapper {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+
+  /* ── LAYER ROW ── */
+  .layer {
+    display: flex;
+    align-items: stretch;
+    gap: 1rem;
+  }
+  .layer-label {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #475569;
+    min-width: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .layer-content {
+    flex: 1;
+    display: flex;
+    gap: 1rem;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    flex: 1;
+    border: 1px solid transparent;
+    position: relative;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .card-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .badge {
+    font-size: 0.65rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .item {
+    font-size: 0.78rem;
+    color: #cbd5e1;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    line-height: 1.4;
+  }
+  .item .dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .item .path {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.7rem;
+    color: #94a3b8;
+  }
+
+  /* ── COLOUR THEMES ── */
+  .green { background: #0d2318; border-color: #16a34a33; }
+  .green .card-title { color: #4ade80; }
+  .green .dot { background: #4ade80; }
+  .green .badge { background: #14532d; color: #4ade80; }
+
+  .blue { background: #0d1f35; border-color: #2563eb33; }
+  .blue .card-title { color: #60a5fa; }
+  .blue .dot { background: #60a5fa; }
+  .blue .badge { background: #1e3a5f; color: #60a5fa; }
+
+  .purple { background: #1a0d35; border-color: #7c3aed33; }
+  .purple .card-title { color: #a78bfa; }
+  .purple .dot { background: #a78bfa; }
+  .purple .badge { background: #2e1065; color: #a78bfa; }
+
+  .orange { background: #1f1200; border-color: #d9770633; }
+  .orange .card-title { color: #fb923c; }
+  .orange .dot { background: #fb923c; }
+  .orange .badge { background: #431407; color: #fb923c; }
+
+  .slate { background: #111827; border-color: #374151; }
+  .slate .card-title { color: #94a3b8; }
+  .slate .dot { background: #6b7280; }
+
+  /* ── ARROW ROW ── */
+  .arrow-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.1rem 0;
+  }
+  .arrow-label {
+    font-size: 0.72rem;
+    color: #475569;
+    font-family: 'Cascadia Code', monospace;
+  }
+  .arrow-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #334155, transparent);
+    position: relative;
+  }
+  .arrow-icon {
+    color: #334155;
+    font-size: 1rem;
+  }
+
+  /* ── API TABLE ── */
+  .api-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+  }
+  .api-item {
+    background: #1e2a3a;
+    border-radius: 6px;
+    padding: 0.35rem 0.6rem;
+    font-size: 0.7rem;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    color: #93c5fd;
+    border-left: 2px solid #2563eb;
+    line-height: 1.5;
+  }
+  .api-item .method {
+    font-size: 0.62rem;
+    color: #4ade80;
+    margin-right: 0.3rem;
+    font-weight: 700;
+  }
+  .api-item .method.post { color: #fbbf24; }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    margin-top: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.72rem;
+    color: #64748b;
+  }
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  /* ── FLOW CONNECTOR ── */
+  .connector {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    height: 36px;
+    margin: -0.2rem 0;
+  }
+  .connector svg {
+    width: 100%;
+    max-width: 600px;
+    height: 36px;
+  }
+
+  /* ── PORT BADGES ── */
+  .port {
+    display: inline-block;
+    font-size: 0.62rem;
+    font-family: monospace;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 4px;
+    padding: 0.05rem 0.35rem;
+    color: #94a3b8;
+    margin-left: 0.4rem;
+  }
+
+  /* full-width card */
+  .full { flex: 1; }
+</style>
+</head>
+<body>
+
+<h1>Meridian Components — Architektura Systemu</h1>
+<p class="subtitle">Inventory Dashboard · Stan przekazany przez poprzedniego vendora · Kwiecień 2026</p>
+
+<div class="arch-wrapper">
+
+  <!-- ══ BROWSER ══ -->
+  <div class="layer">
+    <div class="layer-label">Klient</div>
+    <div class="layer-content">
+      <div class="card slate" style="flex:1; text-align:center; padding:0.7rem;">
+        <div style="font-size:0.75rem; color:#64748b; font-weight:600; letter-spacing:0.08em; text-transform:uppercase;">
+          🌐 &nbsp;Przeglądarka użytkownika
+        </div>
+        <div style="font-size:0.7rem; color:#475569; margin-top:0.2rem;">localhost:3000</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- arrow down -->
+  <div class="connector">
+    <svg viewBox="0 0 600 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <line x1="300" y1="0" x2="300" y2="28" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <polygon points="295,24 300,34 305,24" fill="#334155"/>
+      <text x="310" y="20" fill="#475569" font-size="10" font-family="monospace">Vue Router · Axios</text>
+    </svg>
+  </div>
+
+  <!-- ══ FRONTEND ══ -->
+  <div class="layer">
+    <div class="layer-label">Frontend</div>
+    <div class="layer-content">
+
+      <div class="card green">
+        <div class="card-title">
+          ⚡ Vue 3 App
+          <span class="badge">Vite :3000</span>
+        </div>
+        <div class="items">
+          <div class="item"><span class="dot"></span><span>App.vue — sidebar, routing</span></div>
+          <div class="item"><span class="dot"></span><span class="path">src/main.js</span><span style="color:#64748b;font-size:0.7rem;"> Vue Router setup</span></div>
+        </div>
+      </div>
+
+      <div class="card green">
+        <div class="card-title">📄 Widoki (Views)</div>
+        <div class="items">
+          <div class="item"><span class="dot"></span><span>Dashboard <span class="path">/</span></span></div>
+          <div class="item"><span class="dot"></span><span>Inventory <span class="path">/inventory</span></span></div>
+          <div class="item"><span class="dot"></span><span>Orders <span class="path">/orders</span></span></div>
+          <div class="item"><span class="dot"></span><span>Demand <span class="path">/demand</span></span></div>
+          <div class="item"><span class="dot"></span><span>Spending <span class="path">/spending</span></span></div>
+          <div class="item"><span class="dot"></span><span>Reports <span class="path">/reports</span></span></div>
+          <div class="item"><span class="dot"></span><span>Restocking <span class="path">/restocking</span></span></div>
+        </div>
+      </div>
+
+      <div class="card green">
+        <div class="card-title">🧩 Komponenty</div>
+        <div class="items">
+          <div class="item"><span class="dot"></span><span>FilterBar.vue</span></div>
+          <div class="item"><span class="dot"></span><span>ProductDetailModal</span></div>
+          <div class="item"><span class="dot"></span><span>InventoryDetailModal</span></div>
+          <div class="item"><span class="dot"></span><span>PurchaseOrderModal</span></div>
+          <div class="item"><span class="dot"></span><span>TasksModal</span></div>
+          <div class="item"><span class="dot"></span><span>ProfileMenu + LanguageSwitcher</span></div>
+        </div>
+      </div>
+
+      <div class="card green">
+        <div class="card-title">🔄 Stan (Composables)</div>
+        <div class="items">
+          <div class="item"><span class="dot"></span><span><strong>useFilters()</strong> — globalny singleton</span></div>
+          <div class="item" style="padding-left:1rem;"><span style="color:#64748b;font-size:0.7rem;">Period / Warehouse / Category / Status</span></div>
+          <div class="item"><span class="dot"></span><span><strong>useI18n()</strong> — EN / JA</span></div>
+          <div class="item"><span class="dot"></span><span><strong>useAuth()</strong> — mock użytkownik + zadania</span></div>
+          <div class="item"><span class="dot"></span><span class="path">utils/currency.js</span> — USD/JPY/GBP</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- arrow down: HTTP REST -->
+  <div class="connector">
+    <svg viewBox="0 0 600 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <line x1="300" y1="0" x2="300" y2="28" stroke="#2563eb" stroke-width="2"/>
+      <polygon points="294,22 300,34 306,22" fill="#2563eb"/>
+      <text x="310" y="20" fill="#3b82f6" font-size="10" font-family="monospace">HTTP REST · axios → src/api.js · base: localhost:8001/api</text>
+    </svg>
+  </div>
+
+  <!-- ══ API ══ -->
+  <div class="layer">
+    <div class="layer-label">API</div>
+    <div class="layer-content">
+      <div class="card blue full">
+        <div class="card-title">
+          🐍 FastAPI Backend
+          <span class="badge">Uvicorn :8001</span>
+          <span class="badge" style="background:#1e3a5f;color:#93c5fd; margin-left:auto;">CORS: *</span>
+        </div>
+        <div class="api-grid">
+          <div class="api-item"><span class="method">GET</span>/api/inventory</div>
+          <div class="api-item"><span class="method">GET</span>/api/inventory/{id}</div>
+          <div class="api-item"><span class="method">GET</span>/api/orders</div>
+          <div class="api-item"><span class="method">GET</span>/api/orders/{id}</div>
+          <div class="api-item"><span class="method">GET</span>/api/demand</div>
+          <div class="api-item"><span class="method">GET</span>/api/backlog</div>
+          <div class="api-item"><span class="method">GET</span>/api/dashboard/summary</div>
+          <div class="api-item"><span class="method">GET</span>/api/spending/summary</div>
+          <div class="api-item"><span class="method">GET</span>/api/spending/monthly</div>
+          <div class="api-item"><span class="method">GET</span>/api/spending/categories</div>
+          <div class="api-item"><span class="method">GET</span>/api/spending/transactions</div>
+          <div class="api-item"><span class="method">GET</span>/api/restocking</div>
+          <div class="api-item"><span class="method">GET</span>/api/reports/quarterly</div>
+          <div class="api-item"><span class="method">GET</span>/api/reports/monthly-trends</div>
+          <div class="api-item"><span class="method">GET</span>/api/tasks</div>
+          <div class="api-item"><span class="method post">POST</span>/api/tasks</div>
+          <div class="api-item"><span class="method post">PATCH</span>/api/tasks/{id}</div>
+          <div class="api-item"><span class="method post">DELETE</span>/api/tasks/{id}</div>
+          <div class="api-item"><span class="method post">POST</span>/api/purchase-orders</div>
+        </div>
+        <div style="margin-top:0.75rem; font-size:0.7rem; color:#475569;">
+          Filtry query params: <code style="color:#93c5fd;">warehouse</code> · <code style="color:#93c5fd;">category</code> · <code style="color:#93c5fd;">status</code> · <code style="color:#93c5fd;">month</code> · <code style="color:#93c5fd;">budget</code>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- arrow down: data load -->
+  <div class="connector">
+    <svg viewBox="0 0 600 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <line x1="300" y1="0" x2="300" y2="28" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <polygon points="294,22 300,34 306,22" fill="#7c3aed"/>
+      <text x="310" y="20" fill="#8b5cf6" font-size="10" font-family="monospace">ładowanie przy starcie → in-memory (mock_data.py)</text>
+    </svg>
+  </div>
+
+  <!-- ══ DATA ══ -->
+  <div class="layer">
+    <div class="layer-label">Dane</div>
+    <div class="layer-content">
+
+      <div class="card purple">
+        <div class="card-title">🗄️ Pliki JSON (server/data/)</div>
+        <div class="items">
+          <div class="item"><span class="dot"></span><span class="path">inventory.json</span><span style="color:#64748b;font-size:0.7rem;"> — SKU, stan, lokalizacja</span></div>
+          <div class="item"><span class="dot"></span><span class="path">orders.json</span><span style="color:#64748b;font-size:0.7rem;"> — zamówienia klientów</span></div>
+          <div class="item"><span class="dot"></span><span class="path">demand_forecasts.json</span><span style="color:#64748b;font-size:0.7rem;"> — prognozy popytu</span></div>
+          <div class="item"><span class="dot"></span><span class="path">backlog_items.json</span><span style="color:#64748b;font-size:0.7rem;"> — zaległości</span></div>
+          <div class="item"><span class="dot"></span><span class="path">purchase_orders.json</span><span style="color:#64748b;font-size:0.7rem;"> — zamówienia zakupu</span></div>
+          <div class="item"><span class="dot"></span><span class="path">spending.json</span><span style="color:#64748b;font-size:0.7rem;"> — wydatki</span></div>
+          <div class="item"><span class="dot"></span><span class="path">transactions.json</span><span style="color:#64748b;font-size:0.7rem;"> — transakcje</span></div>
+        </div>
+      </div>
+
+      <div class="card purple">
+        <div class="card-title">📐 Modele Pydantic</div>
+        <div class="items">
+          <div class="item"><span class="dot"></span><span>InventoryItem</span></div>
+          <div class="item"><span class="dot"></span><span>Order</span></div>
+          <div class="item"><span class="dot"></span><span>DemandForecast</span></div>
+          <div class="item"><span class="dot"></span><span>BacklogItem</span></div>
+          <div class="item"><span class="dot"></span><span>PurchaseOrder</span></div>
+          <div class="item"><span class="dot"></span><span>CreatePurchaseOrderRequest</span></div>
+          <div class="item"><span class="dot"></span><span>TaskCreate</span></div>
+        </div>
+      </div>
+
+      <div class="card orange">
+        <div class="card-title">⚠️ Uwagi architektoniczne</div>
+        <div class="items">
+          <div class="item"><span class="dot"></span><span>Brak bazy danych — tylko in-memory JSON</span></div>
+          <div class="item"><span class="dot"></span><span>API_BASE_URL hardcoded w api.js</span></div>
+          <div class="item"><span class="dot"></span><span>CORS otwarty na wszystkie originy</span></div>
+          <div class="item"><span class="dot"></span><span>Brak autentykacji po stronie serwera</span></div>
+          <div class="item"><span class="dot"></span><span>Brak WebSocketów — polling przy zmianie filtrów</span></div>
+          <div class="item"><span class="dot"></span><span>Wykresy inline SVG (nie biblioteka)</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ TESTING ══ -->
+  <div style="border-top:1px solid #1e293b; margin-top:0.5rem; padding-top:1rem;">
+    <div class="layer">
+      <div class="layer-label">Testy</div>
+      <div class="layer-content">
+
+        <div class="card slate">
+          <div class="card-title" style="color:#94a3b8;">🧪 Backend Tests (pytest)</div>
+          <div class="items">
+            <div class="item"><span class="dot"></span><span class="path">tests/backend/test_inventory.py</span></div>
+            <div class="item"><span class="dot"></span><span class="path">tests/backend/test_dashboard.py</span></div>
+            <div class="item"><span class="dot"></span><span class="path">tests/backend/test_misc_endpoints.py</span></div>
+            <div class="item"><span class="dot"></span><span style="color:#64748b;font-size:0.7rem;">FastAPI TestClient · pytest-asyncio · httpx</span></div>
+          </div>
+        </div>
+
+        <div class="card slate">
+          <div class="card-title" style="color:#94a3b8;">🎭 Browser Tests (Playwright)</div>
+          <div class="items">
+            <div class="item"><span class="dot"></span><span class="path">tests/browser/navigation.spec.js</span></div>
+            <div class="item"><span class="dot"></span><span class="path">tests/browser/filters.spec.js</span></div>
+            <div class="item"><span class="dot"></span><span class="path">tests/browser/restocking.spec.js</span></div>
+            <div class="item"><span class="dot"></span><span style="color:#64748b;font-size:0.7rem;">@playwright/test · port 3000</span></div>
+          </div>
+        </div>
+
+        <div class="card slate">
+          <div class="card-title" style="color:#94a3b8;">🚀 Skrypty</div>
+          <div class="items">
+            <div class="item"><span class="dot"></span><span class="path">scripts/start.sh</span><span style="color:#64748b;"> — uruchamia oba serwery</span></div>
+            <div class="item"><span class="dot"></span><span class="path">scripts/stop.sh</span><span style="color:#64748b;"> — zatrzymuje po PID</span></div>
+            <div class="item"><span class="dot"></span><span style="color:#64748b;font-size:0.7rem;">Backend log: /tmp/inventory-backend.log</span></div>
+            <div class="item"><span class="dot"></span><span style="color:#64748b;font-size:0.7rem;">Frontend log: /tmp/inventory-frontend.log</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#4ade80"></div>Frontend (Vue 3)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#60a5fa"></div>Backend (FastAPI)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div>Warstwa danych</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fb923c"></div>Znane ryzyka</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#6b7280"></div>Infrastruktura testów</div>
+  </div>
+
+  <div style="text-align:center; margin-top:1.5rem; font-size:0.68rem; color:#334155;">
+    Wygenerowano przez Claude Code · Engagement Meridian Components 2026 · Accenture
+  </div>
+
+</div>
+</body>
+</html>
